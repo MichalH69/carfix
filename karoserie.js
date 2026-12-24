@@ -7,27 +7,6 @@ import { OBRYS } from './prostor.js';
 const S = 3.879e-3, X = p => (p - 2) * S, Y = p => (571 - p) * S, PX = x => x / S + 2, PY = y => 571 - y / S, H = Math.PI / 2;
 const lerp = (A, B, x) => { if (x <= A[0]) return B[0]; for (let i = 1; i < A.length; i++) if (x <= A[i]) return B[i - 1] + (B[i] - B[i - 1]) * (x - A[i - 1]) / (A[i] - A[i - 1]); return B.at(-1); };
 
-// izraelská vlajka na žerdi místo střešní antény: poměr stran 8 : 11, rozměry pruhů a hvězdy v setinách výšky podle předlohy 160 × 220
-function vlajka(K, x, y) {
-  const H = .28, W = H * 220 / 160, dole = y + .27, tyc = .0045, j = H / 160;
-  const bod = (u, v, d) => { const p = u / 220; return [x + tyc + u * j, dole + v * j - .012 * p * p, Math.sin(p * 7.2) * .020 * Math.min(1, p * 2.2) + d]; }; // látka se vlní směrem od žerdi
-  // plocha mezi dvěma čarami a → b, rozdělená na dílky, aby kopírovala vlnu
-  const pas = (a0, a1, b0, b1, n, m, d) => {
-    const g = new THREE.BufferGeometry(), P = [], I = [], mez = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-    for (let i = 0; i <= n; i++) for (let k = 0; k <= m; k++) P.push(...bod(...mez(mez(a0, a1, i / n), mez(b0, b1, i / n), k / m), d));
-    for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const q = i * (m + 1) + k; I.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2); }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(P.length / 3 * 2).fill(0), 2)); g.setIndex(I); g.computeVertexNormals(); return g;
-  };
-  K.a(cyl(tyc, .56, 'y', tyc, 14), 'alu', x, y + .285, 0); K.a(sph(.0085, 1, 1, 1, 16), 'alu', x, y + .568, 0);
-  K.a(pas([0, 0], [220, 0], [0, 160], [220, 160], 48, 8, 0), 'vlajkaBila');
-  for (const d of [.0014, -.0014]) {
-    for (const v of [15, 120]) K.a(pas([0, v], [220, v], [0, v + 25], [220, v + 25], 48, 2, d), 'vlajkaModra');
-    for (const s of [1, -1]) { // dva trojúhelníky hvězdy
-      const roh = (r, i) => { const a = Math.PI / 2 * s + i * Math.PI * 2 / 3; return [110 + r * Math.cos(a), 80 + r * Math.sin(a)]; };
-      for (let i = 0; i < 3; i++) K.a(pas(roh(33, i), roh(33, i + 1), roh(22, i), roh(22, i + 1), 14, 1, d), 'vlajkaModra');
-    }
-  }
-}
 export async function nactiPlechy(bin) { // GLB s celočíselnými souřadnicemi převede na běžné sítě
   const gltf = await new GLTFLoader().parseAsync(bin, ''), src = {};
   gltf.scene.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, q = o.geometry.attributes.normal, n = p.count, P = new Float32Array(n * 3), Q = new Float32Array(n * 3), k = o.scale.x; for (let i = 0; i < n; i++) { P[3 * i] = p.getX(i) * k; P[3 * i + 1] = p.getY(i) * k; P[3 * i + 2] = p.getZ(i) * k; Q[3 * i] = q.getX(i); Q[3 * i + 1] = q.getY(i); Q[3 * i + 2] = q.getZ(i); }
@@ -191,7 +170,7 @@ function podSklem(K) { // kryt pod čelním sklem s mřížkou, stěrače, trysk
 function strecha(K, src) {
   K.p('karoserie'); const vr = (x, z) => dopad(src, 'shell', 'y', x, z).at(-1);
   K.both(() => { const P = []; for (let i = 0; i <= 16; i++) { const px = 492 + (846 - 492) * i / 16, z = .520 - .010 * ((px - 660) / 190) ** 2; const y = vr(X(px), z); if (y !== undefined) P.push([X(px), y, z]); } if (P.length > 6) K.a(loft(P.map(([x, y, z]) => [[x, y - .004, z - .0065], [x, y + .0012, z - .0052], [x, y - .0004, z + .0052], [x, y - .006, z + .0065]]), { crease: .7 }), 'plastic'); }); // lišty ve střešních žlábcích
-  K.p('antena'); const y = vr(X(812), .002) ?? Y(204.6); K.a(loft([[-.030, 0, .019], [-.022, .010, .0165], [-.002, .020, .012], [.014, .026, .008]].map(([x, h, w]) => ring('y', [X(812) + x * .35, y + h, 0], w * 1.5, w, 2.4, 24))), 'plastic'); K.in(X(812), 0, 0, 0, -.62, 0, () => vlajka(K, 0, y)); /* pootočená, aby byla vidět i zepředu */
+  K.p('antena'); const y = vr(X(812), .002) ?? Y(204.6); K.a(loft([[-.030, 0, .019], [-.022, .010, .0165], [-.002, .020, .012], [.014, .026, .008]].map(([x, h, w]) => ring('y', [X(812) + x * .35, y + h, 0], w * 1.5, w, 2.4, 24))), 'plastic'); K.a(cyl(.0050, .030, 'y', .0040, 14), 'plastic', X(812) + .016, y + .037, 0, 0, 0, -.62); K.a(cyl(.0036, .34, 'y', .0020, 10), 'black', X(812) + .121, y + .186, 0, 0, 0, -.62); K.a(sph(.0036, 1, 1, 1, 10), 'black', X(812) + .220, y + .325, 0);
 }
 function vzpera(K, root, kapota, groups) { // vzpěra: složená leží na kapotě, při otevření stojí v oranžovém držáku u věže tlumiče
   K.p('vzpera-kapoty'); K.a(ext('xz', [[.826, .612], [.876, .612], [.884, .640], [.866, .652], [.832, .648]], .808, .814, { r: .006 }), 'orange'); K.a(cyl(.0085, .020, 'y', .0075, 18), 'orange', .851, .820, .631);
