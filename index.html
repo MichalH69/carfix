@@ -57,7 +57,16 @@ body.cela{grid-template:minmax(0,1fr)/minmax(0,1fr)!important}body.cela aside,bo
 header{left:10px;top:10px;padding:0 12px;height:40px;display:grid;align-items:center}h1{font-size:22px}header p{display:none}#rohy{right:10px;top:10px;gap:6px}#rohy button{min-height:40px;font-size:15px;padding:0 12px}#rohy #cela{width:40px;padding:0}#stav{top:60px;white-space:nowrap}
 #spod{left:10px;right:10px;bottom:10px;gap:6px}#open{gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;pointer-events:auto}#open>button{flex:1 0 auto;min-height:40px;padding:0 3px;font-size:14px}#dil button{min-height:40px;font-size:15px;padding:0 12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pad{padding:14px 16px 0}#card{margin:14px 16px 0}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>
+// když se stránka nerozběhne, řekne to a nabídne nové načtení bez uložených souborů
+function nejde(proc) {
+  const l = document.getElementById('load'); if (window.__ready || !l || l.querySelector('button')) return;
+  l.innerHTML = '<p>Stránku se nepodařilo spustit.</p><p><button>Načíst znovu</button></p><p class="src"></p>'; l.querySelector('.src').textContent = proc || '';
+  l.querySelector('button').onclick = async () => { l.textContent = 'Načítám znovu…'; const m = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports; await Promise.allSettled([location.href, ...Object.values(m).filter(u => u.startsWith('./'))].map(u => fetch(u, { cache: 'reload' }))); location.reload(); };
+}
+addEventListener('error', e => { if (e instanceof ErrorEvent) nejde(e.message); else if (e.target.tagName === 'SCRIPT') nejde('Nestáhl se některý soubor stránky.'); }, true);
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./car.js":"./car.js?v=9fbd41f1","./diesel.js":"./diesel.js?v=866c7123","./dily.js":"./dily.js?v=d17219bd","./interier.js":"./interier.js?v=0ea037aa","./karoserie.js":"./karoserie.js?v=29508785","./latky.js":"./latky.js?v=5e60ca5a","./motory.js":"./motory.js?v=83e355b3","./motory12.js":"./motory12.js?v=be4e15f3","./motory14.js":"./motory14.js?v=885f95bf","./navody-karoserie.js":"./navody-karoserie.js?v=e83cb14e","./navody-motor.js":"./navody-motor.js?v=37146977","./navody-podvozek.js":"./navody-podvozek.js?v=877bb2c9","./navody.js":"./navody.js?v=72c47577","./podvozek.js":"./podvozek.js?v=eee052cc","./prevodovky.js":"./prevodovky.js?v=9c8f58a2","./prostor.js":"./prostor.js?v=823d24da","./stavba.js":"./stavba.js?v=3126217a","./vany.js":"./vany.js?v=a03440a5","./vyfuk.js":"./vyfuk.js?v=fc6c0f1b"}}</script>
 </head><body>
 <div id="view"><canvas id="c" tabindex="0" aria-label="3D model auta, otáčí se tažením"></canvas>
 <header><h1>Fabia I</h1><p>3D manuál, přes 90 návodů</p></header>
@@ -211,11 +220,11 @@ function frame(t) { requestAnimationFrame(frame); const dt = Math.min((t - last)
   if (fly) { fly.k = Math.min(1, fly.k + dt * 1.5); const e = fly.k * fly.k * (3 - 2 * fly.k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (fly.f - fly.f0) * e; cam.updateProjectionMatrix(); if (fly.k === 1) fly = null; dirty = true; }
   if (car.step(still.matches ? 9 : dt)) stin(); ctl.update(); if (dirty) { dirty = false; svetla.spodni(Math.min(1, Math.max(0, (.25 - cam.position.y) / .4))); r.render(scene, cam); } }
 motor(); card(); list();
-buildCar('./fabia-model.json', kw, { ac }, e => { $('load').textContent = e.krok || `Načítám model… ${e.mb.toFixed(1).replace('.', ',')} MB`; }).then(c => {
+buildCar('./fabia-model.json?v=cd86793f', kw, { ac }, e => { $('load').textContent = e.krok || `Načítám model… ${e.mb.toFixed(1).replace('.', ',')} MB`; }).then(c => {
   scene.add(c.car); go(...HOME); car = c; stin();
   const start = d => { if (d?.kw && d.kw !== kw || d?.ac !== undefined && d.ac !== ac) { const m = Object.keys(MOTORY).find(k => MOTORY[k].some(q => q.id === d.kw)); if (m) { mot = m; kw = d.kw; ac = !!d.ac; motor(); car.motor(kw, { ac }); } } for (const k of d?.skryto || []) skryto.add(k); videt(); znac(); if (d?.open) for (const k in d.open) if (d.open[k]) setOpen(k, true, false); if (d?.q) $('q').value = d.q; if (d?.guide && NAVODY[d.guide] && plati(d.guide)) { guide = d.guide; pick(d.sel, false, true); } else if (d?.sel) pick(d.sel); if (d?.cam) { cam.position.fromArray(d.cam); ctl.target.fromArray(d.tg); if (d.fov) { cam.fov = d.fov; cam.updateProjectionMatrix(); } } list(); stin(); };
   const h = window.claude?.hot; h?.snapshot?.(() => ({ open, skryto: [...skryto], sel, guide, kw, ac, q: $('q').value, cam: cam.position.toArray(), tg: ctl.target.toArray(), fov: cam.fov })); h?.ready ? h.ready(start) : start(h?.data ?? {});
   $('load').remove(); window.__ready = 1; window.__t = { THREE, pick, setOpen, car, cam, ctl, go, D, tx, eng, r, scene, hit, skryto, schovej, menu };
-}).catch(e => { console.error(e); $('load').textContent = 'Model se nepodařilo načíst. Zkus stránku obnovit.'; });
+}).catch(e => { console.error(e); nejde('Model: ' + e.message); });
 requestAnimationFrame(frame);
 </script></body></html>
