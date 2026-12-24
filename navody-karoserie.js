@@ -67,7 +67,7 @@ export const KAROSERIE = {
     [], 'Se zapnutým zapalováním u houkačky nepracuj, zblízka může poškodit sluch.',
     [minus, ['Vypáč oba kryty vlevo v předním nárazníku.', 'naraznik-predni'], ['Vyšroubuj obě matice a houkačku vyndej dopředu.', 'houkacka'], ['Odpoj konektor, připoj novou houkačku a vrať ji.', 'houkacka'], ['Vrať kryty.', 'naraznik-predni'], plus]) },
 
-  antena: { n: 'Střešní anténa', sk: K, tez: 2, dily: ['antena'], dalsi: [], src: EL + '91-1', build: b(
+  antena: { n: 'Střešní anténa', sk: K, tez: 2, dily: [], dalsi: ['antena'], src: EL + '91-1', build: b(
     [['Matice', '3 Nm'], ['Zesilovač', 'je v patici antény']], 'Strop se snadno zlomí, spouštěj ho jen tak, aby ses dostal k matici.',
     [['Prut antény se do modelového roku 2002 dá vyšroubovat samostatně. Od roku 2003 je sklopný a mění se s paticí.', 'antena'], ['Patice: uvolni madla a obložení vzadu a spusť zadní část stropu.', 'madla'], ['Odpoj kabel antény.', 'antena'], ['Vyšroubuj matici a patici sundej ze střechy.', 'antena'], ['Očisti střechu, nasaď novou s těsněním a utáhni na 3 Nm. Zkontroluj, že dovnitř neteče.', 'antena']]) },
 

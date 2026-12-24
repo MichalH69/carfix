@@ -1,6 +1,6 @@
 // Popis dílů v modelu. Každý díl: [název, k čemu je, skupina, zdroj, co při výběru schovat, co otevřít, odkud se dívat]
 // Text může být i funkce podle zvoleného motoru. Údaje jsou z dílenské příručky (stav 02/2004), vlastními slovy.
-export const ZDROJ = {
+export const ZDROJ = { n: 'Ozdoba přidaná na přání, na skutečném autě není.',
   v: 'Tvar i poloha podle výkresů v dílenské příručce.',
   f: 'Poloha podle výkresů v dílenské příručce, tvar doladěný podle fotek skutečného dílu.',
   b: 'Tvar podle bokorysu a fotek skutečné fabie, hlavní rozměry podle příručky.',
@@ -149,7 +149,7 @@ export const DILY = {
   'trysky-ostrikovacu': ['Trysky ostřikovačů', '', ZV, 'k'],
   'kryt-pod-sklem': ['Kryt pod čelním sklem', 'Zakrývá stěrače a přívod vzduchu do topení.', ZV, 'f'],
   'treti-brzdove-svetlo': ['Třetí brzdové světlo', 'Má diody a mění se celé. Šrouby 1,5 Nm.', ZV, 'f'],
-  'antena': ['Anténa', '', ZV, 'k'],
+  'antena': ['Izraelská vlajka', 'Stojí na střeše na místě antény.', ZV, 'n'],
   'vzpera-kapoty': ['Vzpěra kapoty', 'Drží otevřenou kapotu.', ZV, 'k', 0, ['bonnet'], [[.12, 1.18, 1.35], [.84, .92, .60]]],
   // ---- uvnitř ----
   'palubni-deska': ['Palubní deska', '', UV, 'i', 0, 0, [[2.22, 1.20, 0], [1.45, .80, 0], 70]],
