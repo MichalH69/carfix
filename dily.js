@@ -145,7 +145,7 @@ export const DILY = {
   ])),
   'dvirka-paliva': ['Dvířka nádrže', 'Tankuje se vpravo vzadu.', ZV, 'b'],
   'sterace': ['Stěrače', 'Matice ramen se utahují na 20 Nm.', ZV, 'f'],
-  'zadni-sterac': ['Zadní stěrač', 'Matice ramene se utahuje na 20 Nm.', ZV, 'f'],
+  'zadni-sterac': ['Zadní stěrač', 'Matice ramene se utahuje na 12 Nm.', ZV, 'f'],
   'trysky-ostrikovacu': ['Trysky ostřikovačů', '', ZV, 'k'],
   'kryt-pod-sklem': ['Kryt pod čelním sklem', 'Zakrývá stěrače a přívod vzduchu do topení.', ZV, 'f'],
   'treti-brzdove-svetlo': ['Třetí brzdové světlo', 'Má diody a mění se celé. Šrouby 1,5 Nm.', ZV, 'f'],
@@ -174,7 +174,7 @@ export const DILY = {
   'koberec': ['Koberec', '', UV, 'i', 0, ['dvere-predni-L'], [[2.05, 1.30, 1.65], [1.50, .30, .35], 36]],
   ...Object.fromEntries(strany((s, z) => [
     ['sedadlo-predni-' + s, [LE(s) + ' přední sedadlo', 'K podlaze ho drží šrouby na 24 Nm.', UV, 'r', 0, ['dvere-predni-' + s], [zr([2.75, 1.35, 2.35], z), zr([2.10, .70, .34], z)]]],
-    ['pas-predni-' + s, [LP(s) + ' přední pás', '', UV, 'v', 0, ['dvere-predni-' + s], [zr([1.78, 1.12, -.30], z), zr([2.28, .84, .62], z), 58]]],
+    ['pas-predni-' + s, [LP(s) + ' přední pás', 'Navíječ má předepínač s výbušnou náloží, proto pás patří do servisu.', UV, 'v', 0, ['dvere-predni-' + s], [zr([1.78, 1.12, -.30], z), zr([2.28, .84, .62], z), 58]]],
     ['vypln-predni-' + s, ['Výplň ' + (s === 'L' ? 'levých' : 'pravých') + ' předních dveří', 'Šrouby se utahují na 4 Nm.', UV, 'k', 0, ['dvere-predni-' + s], [zr([3.05, 1.25, 1.95], z), zr([1.52, .68, 1.28], z)]]],
     ['vypln-zadni-' + s, ['Výplň ' + (s === 'L' ? 'levých' : 'pravých') + ' zadních dveří', 'Šrouby se utahují na 4 Nm.', UV, 'k', 0, ['dvere-zadni-' + s], [zr([4.05, 1.25, 1.95], z), zr([2.50, .68, 1.22], z)]]]
   ])),
