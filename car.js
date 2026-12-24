@@ -44,7 +44,7 @@ export async function buildCar(url, kw, o = {}, stav) {
   }
   const api = {
     car, parts, pivots, M, motor, setOpen(name, on) { pivots[name].to = on ? 1 : 0; },
-    step(dt) { let busy = false; for (const k in pivots) { const p = pivots[k], d = p.to - p.t; if (Math.abs(d) > 1e-3) { p.t += Math.sign(d) * Math.min(Math.abs(d), dt * 1.6); busy = true; } else p.t = p.to; const e = p.t * p.t * (3 - 2 * p.t); p.g.rotation[p.axis] = p.angle * e; if (p.spara) p.spara.visible = p.t < .002; } const stoji = pivots.bonnet.t > .985; prop.stoji.visible = stoji; prop.slozena.visible = !stoji; return busy; }
+    step(dt) { let busy = false; for (const k in pivots) { const p = pivots[k], d = p.to - p.t; if (Math.abs(d) > 1e-3) { p.t += Math.sign(d) * Math.min(Math.abs(d), dt * 1.6); busy = true; } else p.t = p.to; const e = p.t * p.t * (3 - 2 * p.t); p.g.rotation[p.axis] = p.angle * e; if (p.spara) p.spara.visible = p.t < .002; } const stoji = pivots.bonnet.t > .985, je = stale['vzpera-kapoty'].visible; prop.stoji.visible = je && stoji; prop.slozena.visible = je && !stoji; return busy; }
   };
   await oddech(); return motor(kw, o);
 }

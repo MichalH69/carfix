@@ -16,7 +16,7 @@ canvas.hot{cursor:pointer}
 header{position:absolute;left:24px;top:20px;pointer-events:none;background:var(--panel);padding:10px 16px 12px;border-radius:8px}
 h1{font:600 38px/1.05 "Barlow Semi Condensed",Barlow,sans-serif;margin:0}
 header p{margin:4px 0 0;color:var(--soft)}
-#open{position:absolute;left:24px;right:24px;bottom:20px;display:flex;flex-wrap:wrap;gap:8px}
+#open{position:absolute;left:24px;right:24px;bottom:20px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}#open button{pointer-events:auto}#dil{flex:0 0 100%}#dil:empty{display:none}
 button,input{font:inherit;color:inherit}
 button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
 button:hover:not(:disabled){border-color:var(--ink)}
@@ -46,6 +46,10 @@ select{font:inherit;color:inherit;width:100%;height:44px;padding:0 10px;border:1
 #list button{display:block;width:100%;text-align:left;border:0;background:none;padding:0 8px;border-radius:6px}
 #list button:hover{background:var(--bg)}
 #list button[aria-current=true]{background:var(--act);color:var(--actink)}
+#skr{display:none;padding:20px 12px 20px}body.skr #skr{display:block}body.skr aside>:not(#skr){display:none}
+#skr h2{font-size:21px;margin:0 8px 4px}#skr p{margin:0 8px 12px}#skr .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 8px 12px}#skr input{margin:0 8px 8px;width:calc(100% - 16px)}
+#skr summary{font-weight:600;padding:10px 8px;cursor:pointer;border-radius:6px}#skr summary:hover{background:var(--bg)}#skr summary span{color:var(--soft);font-weight:400}
+#skr details button{display:block;width:100%;text-align:left;padding:0 12px;margin:0 0 4px}#skr details button[data-hg]{font-weight:500;background:none}
 #load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--bg)}
 @media(max-width:760px){body{grid-template:minmax(0,1fr) 44%/minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line);overflow-y:auto;display:block}#list{overflow:visible}
 header{left:12px;top:12px;padding:8px 12px}h1{font-size:26px}header p{font-size:14px;margin:0}#open{left:12px;right:12px;bottom:12px;gap:6px}#open button{padding:0 12px}.pad{padding:14px 16px 0}#card{margin:14px 16px 0}}
@@ -54,11 +58,12 @@ header{left:12px;top:12px;padding:8px 12px}h1{font-size:26px}header p{font-size:
 </head><body>
 <div id="view"><canvas id="c" tabindex="0" aria-label="3D model auta, otáčí se tažením"></canvas>
 <header><h1>Fabia I</h1><p>3D manuál, pět oprav</p></header>
-<p id="stav" role="status"></p><div id="open"></div><div id="load" role="status">Načítám model…</div></div>
+<p id="stav" role="status"></p><div id="open"><div id="dil"></div></div><div id="load" role="status">Načítám model…</div></div>
 <aside><div class="pad"><h2>Motor</h2><div class="seg" id="mot"></div><label for="kw" class="kw">Výkon <a>(najdeš ho v technickém průkazu)</a></label><select id="kw"></select><label class="ac"><input type="checkbox" id="ac">Auto má klimatizaci</label><p class="src">Příručka končí v únoru 2004, u novějšího auta ověř údaje podle kódu motoru.<span id="mnote"></span></p></div>
 <section id="card" aria-live="polite"></section>
 <div class="pad" style="padding-top:14px"><label for="q">Najít díl</label><input id="q" type="search" autocomplete="off" placeholder="třeba baterie"></div>
-<nav id="list" aria-label="Seznam dílů"></nav></aside>
+<nav id="list" aria-label="Seznam dílů"></nav>
+<section id="skr"><h2 tabindex="-1">Schovat díly</h2><p class="src">Klepni na díl a zmizí z auta. Zelené díly jsou schované, dalším klepnutím je vrátíš.</p><div class="row"><button data-vse>Zobrazit vše</button><button data-hotovo>Hotovo</button></div><input id="sq" type="search" autocomplete="off" placeholder="Najít díl" aria-label="Najít díl ke schování"><div id="slist"></div></section></aside>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -74,7 +79,7 @@ ctl.enableDamping = true; ctl.minDistance = .12; ctl.maxDistance = 11; ctl.maxPo
 const svetla = studio(r, scene);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.ShadowMaterial({ opacity: .28 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor); // zespodu není vidět
 const still = matchMedia('(prefers-reduced-motion:reduce)');
-let car, dirty = true, sel = null, hov = null, fly = null, last = 0, skryte = []; const open = {}, saved = new Map(), samo = new Set(); // samo = co se otevřelo samo kvůli vybranému dílu
+let car, dirty = true, sel = null, hov = null, fly = null, last = 0, skryte = [], posledni = null; const open = {}, saved = new Map(), samo = new Set(), skryto = new Set(); // samo = co se otevřelo samo kvůli vybranému dílu, skryto = co schoval uživatel, skryte = co se schovalo samo
 const kick = () => { dirty = true; }, stin = () => { r.shadowMap.needsUpdate = true; kick(); };
 function theme() { scene.background = new THREE.Color(getComputedStyle(document.body).backgroundColor); kick(); }
 new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', theme); theme();
@@ -91,8 +96,8 @@ function setOpen(k, on, move = true) {
   if (!car) return; (k === 'dvere' ? dvere() : [k]).forEach(n => { car.setOpen(n, on); samo.delete(n); }); stav(); if (move) go(...(on && k === 'bonnet' ? BAY : on && k === 'hatch' ? BOOT : HOME)); kick();
 }
 function stav() { const o = n => !!car.pivots[n].to; open.bonnet = o('bonnet'); open.hatch = o('hatch'); open.dvere = dvere().some(o); for (const [k] of OPEN) $('open').querySelector(`[data-k=${k}]`).setAttribute('aria-pressed', !!open[k]); }
-$('open').innerHTML = OPEN.map(([k, n]) => `<button data-k="${k}" aria-pressed="false">${n}</button>`).join('') + '<button data-v="in">Dovnitř</button><button data-v="pod">Zespodu</button><button data-v="home">Celé auto</button>';
-$('open').onclick = e => { const b = e.target.closest('button'); if (!b || !car) return; if (b.dataset.k) return setOpen(b.dataset.k, !open[b.dataset.k]); guide = null; pick(null); zavri(); go(...{ in: UVNITR, pod: ZESPODU, home: HOME }[b.dataset.v]); };
+$('open').insertAdjacentHTML('beforeend', OPEN.map(([k, n]) => `<button data-k="${k}" aria-pressed="false">${n}</button>`).join('') + '<button data-v="in">Dovnitř</button><button data-v="pod">Zespodu</button><button data-v="home">Celé auto</button><button data-menu aria-pressed="false">Schovat díly</button>');
+$('open').onclick = e => { const b = e.target.closest('button'); if (!b || !car) return; if ('menu' in b.dataset) return menu(!document.body.classList.contains('skr')); if (b.dataset.h) return schovej([b.dataset.h], !skryto.has(b.dataset.h)); if (b.dataset.k) return setOpen(b.dataset.k, !open[b.dataset.k]); guide = null; pick(null); zavri(); go(...{ in: UVNITR, pod: ZESPODU, home: HOME }[b.dataset.v]); };
 // zvýraznění: vybraný díl svítí zeleně, u vnitřních dílů jeho zakryté části prosvítají přes ostatní
 const obrys = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp });
 const duch = new THREE.MeshBasicMaterial({ color: 0x2fc07a, transparent: true, opacity: .45, depthWrite: false, depthFunc: THREE.GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
@@ -114,7 +119,7 @@ function motor() {
 let cislo = 0;
 function prestav() { // jiný motor: vymění motorový prostor, převodovku, výfuk a brzdy
   motor(); if (!car) return; const n = ++cislo, id = sel, g = guide; $('stav').textContent = 'Skládám motor…';
-  setTimeout(() => { if (n !== cislo) return; vyber(null); car.motor(kw, { ac }); guide = g; $('card').dataset.g = ''; pick(id, false, !!g); $('stav').textContent = ''; stin(); }, 40);
+  setTimeout(() => { if (n !== cislo) return; vyber(null); car.motor(kw, { ac }); videt(); if (document.body.classList.contains('skr')) slist(); guide = g; $('card').dataset.g = ''; pick(id, false, !!g); $('stav').textContent = ''; stin(); }, 40);
 }
 $('mot').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mot) { mot = b.dataset.m; kw = MOTORY[mot][0].id; prestav(); } };
 $('kw').onchange = e => { kw = e.target.value; prestav(); }; $('ac').onchange = e => { ac = e.target.checked; prestav(); };
@@ -125,21 +130,42 @@ function card() {
   if (guide) { const g = NAVODY[guide], b = g.build(eng());
     c.innerHTML = `<h2 tabindex="-1">${g.n}</h2><p class="src" id="oprava" style="margin:0 0 8px">${oprava()}</p>` + (b.neni ? `<p>${b.neni}</p>` : `<dl>${b.fakta.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl><p class="warn">${b.pozor}</p><ol>${b.kroky.map(k => `<li>${k[0]}${k[1] && maDil(k[1]) ? ` <button data-show="${k[1]}">Ukázat</button>` : ''}</li>`).join('')}</ol><p class="src">Údaje: dílenská příručka, ${g.src}.</p>`) + '<button data-back>Zpět na přehled</button>'; return; }
   if (!d) { c.innerHTML = `<h2>Co chceš opravit?</h2><p>Vyber opravu, nebo klikni přímo na díl v autě.</p><div id="gs">${Object.keys(NAVODY).map(gbtn).join('')}</div>`; return; }
-  const gs = Object.keys(NAVODY).filter(k => [...NAVODY[k].dily, ...NAVODY[k].dalsi].includes(sel)), popis = tx(d[1]), schovane = skryte.filter(id => D[id]).map(id => jmeno(id).toLowerCase().replace('abs', 'ABS'));
-  c.innerHTML = `<h2>${jmeno(sel)}</h2>${popis ? `<p>${popis}</p>` : ''}${gs.length ? `<div id="gs" style="margin:0 0 10px">${gs.map(gbtn).join('')}</div>` : ''}${sel === 'pojistky' ? `<dl>${POPIS_POJISTEK.map(([n, p]) => `<div><dt>${n} ${p}</dt><dd>${POJISTKY[n]} A</dd></div>`).join('')}</dl>` : ''}${schovane.length ? `<p>Aby byl díl vidět, ${schovane.length > 1 ? 'jsou schované' : 'je schovaný díl'}: ${spoj(schovane)}.</p>` : ''}<p class="src">${ZDROJ[d[3]]}</p><p style="margin-top:10px"><button data-back>Zpět na přehled</button></p>`;
+  const gs = Object.keys(NAVODY).filter(k => [...NAVODY[k].dily, ...NAVODY[k].dalsi].includes(sel)), popis = tx(d[1]), schovane = skryte.filter(id => D[id] && !skryto.has(id)).map(id => jmeno(id).toLowerCase().replace('abs', 'ABS'));
+  c.innerHTML = `<h2>${jmeno(sel)}</h2>${popis ? `<p>${popis}</p>` : ''}<p><button data-h="${sel}">${skryto.has(sel) ? 'Zobrazit díl' : 'Schovat díl'}</button></p>${gs.length ? `<div id="gs" style="margin:0 0 10px">${gs.map(gbtn).join('')}</div>` : ''}${sel === 'pojistky' ? `<dl>${POPIS_POJISTEK.map(([n, p]) => `<div><dt>${n} ${p}</dt><dd>${POJISTKY[n]} A</dd></div>`).join('')}</dl>` : ''}${schovane.length ? `<p>Aby byl díl vidět, ${schovane.length > 1 ? 'jsou schované' : 'je schovaný díl'}: ${spoj(schovane)}.</p>` : ''}<p class="src">${ZDROJ[d[3]]}</p><p style="margin-top:10px"><button data-back>Zpět na přehled</button></p>`;
 }
-$('card').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g) { guide = b.dataset.g; pick(NAVODY[guide].dily.find(maDil) || null, true, true); toCard(); $('card').querySelector('h2').focus({ preventScroll: true }); } else if (b.dataset.show) pick(b.dataset.show, true, true); else { guide = null; pick(null); } };
+$('card').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g) { guide = b.dataset.g; pick(NAVODY[guide].dily.find(maDil) || null, true, true); toCard(); $('card').querySelector('h2').focus({ preventScroll: true }); } else if (b.dataset.h) schovej([b.dataset.h], !skryto.has(b.dataset.h)); else if (b.dataset.show) { if (skryto.has(b.dataset.show)) schovej([b.dataset.show], false); pick(b.dataset.show, true, true); } else { guide = null; pick(null); } };
+const videt = () => { for (const id in car.parts) car.parts[id].visible = !skryto.has(id) && !skryte.includes(id); };
 function vyber(id) { // zvýrazní díl a schová, co ho zakrývá
-  tint(hov, false); hov = null; tint(sel, false); for (const n of skryte) if (car.parts[n]) car.parts[n].visible = true; skryte = [];
-  sel = maDil(id) ? id : null; const d = D[sel]; if (!d) return null;
-  skryte = [...new Set(tx(d[4]) || [])].filter(n => n !== sel && car.parts[n]); for (const n of skryte) car.parts[n].visible = false; tint(sel, true, 0x1d7a45, tx(d[2]) !== 'Zvenku'); return d;
+  tint(hov, false); hov = null; tint(sel, false); skryte = [];
+  sel = maDil(id) ? id : null; const d = D[sel]; if (!d) { videt(); return null; }
+  skryte = [...new Set(tx(d[4]) || [])].filter(n => n !== sel && car.parts[n]); videt(); tint(sel, true, 0x1d7a45, tx(d[2]) !== 'Zvenku'); return d;
 }
 function zavri(chci = []) { for (const n of samo) if (!chci.includes(n)) { car.setOpen(n, false); samo.delete(n); } stav(); kick(); }
 function pick(id, move, keep) {
   if (!car) return; if (!keep) { guide = Object.keys(NAVODY).find(k => NAVODY[k].dily.includes(id)) || null; $('card').dataset.g = ''; } const d = vyber(id), sk = d && tx(d[2]);
   if (d) { const chci = [...(d[5] || []), ...(sk === 'Pod kapotou' && id !== 'prevodovka' ? ['bonnet'] : [])]; zavri(chci); for (const n of chci) if (!car.pivots[n].to) { car.setOpen(n, true); samo.add(n); } stav(); if (move) pohled(d, sk); }
-  const fresh = !(keep && guide && $('card').querySelector('ol')) || $('card').dataset.g !== guide; if (fresh) card(); else $('oprava').textContent = oprava(); $('card').dataset.g = guide || ''; list(); stin(); if (fresh && sel) toCard();
+  const fresh = !(keep && guide && $('card').querySelector('ol')) || $('card').dataset.g !== guide; if (fresh) card(); else $('oprava').textContent = oprava(); $('card').dataset.g = guide || ''; list(); znac(); stin(); if (fresh && sel) toCard();
+  const s = document.body.classList.contains('skr') && sel && $('slist').querySelector(`[data-h="${sel}"]`); if (s) { s.closest('details').open = true; s.scrollIntoView({ block: 'nearest' }); }
 }
+// ruční schovávání dílů
+function menu(on) { document.body.classList.toggle('skr', on); $('open').querySelector('[data-menu]').setAttribute('aria-pressed', on); document.querySelector('aside').scrollTop = 0; if (on) { slist(); $('skr').querySelector('h2').focus({ preventScroll: true }); } else if (sel) toCard(); }
+function schovej(ids, on) {
+  for (const id of ids) skryto[on ? 'add' : 'delete'](id); posledni = ids.length === 1 ? ids[0] : null;
+  if (on && ids.includes(sel)) pick(null, false, true); else { videt(); if (!guide) card(); znac(); stin(); }
+}
+const veSkupine = g => Object.keys(D).filter(k => maDil(k) && tx(D[k][2]) === g);
+function slist() {
+  const slova = plain($('sq').value.trim()).split(/\s+/), hledam = !!$('sq').value.trim(), byly = [...$('slist').querySelectorAll('details[open]')].map(d => d.dataset.s);
+  $('slist').innerHTML = SKUPINY.map(g => { const it = veSkupine(g).filter(k => slova.every(w => plain(jmeno(k)).includes(w))); return it.length ? `<details data-s="${g}"${hledam || byly.includes(g) ? ' open' : ''}><summary>${g} <span></span></summary>${hledam ? '' : `<button data-hg="${g}"></button>`}${it.map(k => `<button data-h="${k}">${jmeno(k)}</button>`).join('')}</details>` : ''; }).join('') || '<p>Takový díl v modelu není.</p>'; znac();
+}
+function znac() { // zelená = schovaný díl
+  if (!car) return; const n = [...skryto].filter(maDil).length, id = sel || (skryto.has(posledni) && maDil(posledni) ? posledni : null);
+  $('open').querySelector('[data-menu]').textContent = 'Schovat díly' + (n ? ` (${n})` : ''); $('dil').innerHTML = id ? `<button data-h="${id}">${skryto.has(id) ? 'Zobrazit' : 'Schovat'} díl: ${jmeno(id)}</button>` : ''; $('skr').querySelector('[data-vse]').disabled = !n;
+  for (const b of $('slist').querySelectorAll('button[data-h]')) b.setAttribute('aria-pressed', skryto.has(b.dataset.h));
+  for (const d of $('slist').querySelectorAll('details')) { const v = veSkupine(d.dataset.s), k = v.filter(q => skryto.has(q)).length, b = d.querySelector('[data-hg]'); d.querySelector('summary span').textContent = k ? `(schováno ${k} z ${v.length})` : `(${v.length})`; if (b) b.textContent = k === v.length ? 'Zobrazit celou skupinu' : 'Schovat celou skupinu'; }
+}
+$('sq').oninput = slist;
+$('skr').onclick = e => { const b = e.target.closest('button'); if (!b || !car) return; if (b.dataset.h) schovej([b.dataset.h], !skryto.has(b.dataset.h)); else if (b.dataset.hg) { const v = veSkupine(b.dataset.hg); schovej(v, !v.every(k => skryto.has(k))); } else if ('vse' in b.dataset) schovej([...skryto], false); else menu(false); };
 function pohled(d, sk) { // odkud je díl nejlíp vidět
   if (Array.isArray(d[6])) return go(...d[6]); const b = new THREE.Box3().setFromObject(car.parts[sel]), t = b.getCenter(new THREE.Vector3()), s = Math.max(b.getSize(new THREE.Vector3()).length(), .35), sm = Math.sign(Math.round(t.z * 5));
   if (d[6] === 'bok') return go([t.x - .5, t.y + .35, t.z + sm * (s * 1.4 + .9)], t.toArray());
@@ -147,7 +173,7 @@ function pohled(d, sk) { // odkud je díl nejlíp vidět
   if (sk === 'Podvozek') { const o = new THREE.Vector3(-.45, -1, sm * .5 || .3).normalize().multiplyScalar(s * 1.6 + .6); return go(t.clone().add(o).toArray(), t.toArray()); }
   const o = new THREE.Vector3(t.x < 1 ? -.8 : t.x > 3 ? .9 : -.1, .35, sm * 1.1 || .35).normalize().multiplyScalar(s * 1.7 + .9); go(t.clone().add(o).toArray(), t.toArray());
 }
-function toCard() { const a = document.querySelector('aside'); a.scrollTop += $('card').getBoundingClientRect().top - a.getBoundingClientRect().top - 12; }
+function toCard() { if (document.body.classList.contains('skr')) return; const a = document.querySelector('aside'); a.scrollTop += $('card').getBoundingClientRect().top - a.getBoundingClientRect().top - 12; }
 const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), rozbaleno = new Set([SKUPINY[0]]);
 function list() {
   const q = plain($('q').value.trim()), slova = q.split(/\s+/), vse = Object.keys(D).filter(k => !car || car.parts[k]); let h = '';
@@ -171,9 +197,9 @@ function frame(t) { requestAnimationFrame(frame); const dt = Math.min((t - last)
 motor(); card(); list();
 buildCar('./fabia-model.json', kw, { ac }, e => { $('load').textContent = e.krok || `Načítám model… ${e.mb.toFixed(1).replace('.', ',')} MB`; }).then(c => {
   scene.add(c.car); go(...HOME); car = c; stin();
-  const start = d => { if (d?.kw && d.kw !== kw || d?.ac !== undefined && d.ac !== ac) { const m = Object.keys(MOTORY).find(k => MOTORY[k].some(q => q.id === d.kw)); if (m) { mot = m; kw = d.kw; ac = !!d.ac; motor(); car.motor(kw, { ac }); } } if (d?.open) for (const k in d.open) if (d.open[k]) setOpen(k, true, false); if (d?.q) $('q').value = d.q; if (d?.guide && NAVODY[d.guide]) { guide = d.guide; pick(d.sel, false, true); } else if (d?.sel) pick(d.sel); if (d?.cam) { cam.position.fromArray(d.cam); ctl.target.fromArray(d.tg); if (d.fov) { cam.fov = d.fov; cam.updateProjectionMatrix(); } } list(); stin(); };
-  const h = window.claude?.hot; h?.snapshot?.(() => ({ open, sel, guide, kw, ac, q: $('q').value, cam: cam.position.toArray(), tg: ctl.target.toArray(), fov: cam.fov })); h?.ready ? h.ready(start) : start(h?.data ?? {});
-  $('load').remove(); window.__ready = 1; window.__t = { THREE, pick, setOpen, car, cam, ctl, go, D, tx, eng, r, scene, hit };
+  const start = d => { if (d?.kw && d.kw !== kw || d?.ac !== undefined && d.ac !== ac) { const m = Object.keys(MOTORY).find(k => MOTORY[k].some(q => q.id === d.kw)); if (m) { mot = m; kw = d.kw; ac = !!d.ac; motor(); car.motor(kw, { ac }); } } for (const k of d?.skryto || []) skryto.add(k); videt(); znac(); if (d?.open) for (const k in d.open) if (d.open[k]) setOpen(k, true, false); if (d?.q) $('q').value = d.q; if (d?.guide && NAVODY[d.guide]) { guide = d.guide; pick(d.sel, false, true); } else if (d?.sel) pick(d.sel); if (d?.cam) { cam.position.fromArray(d.cam); ctl.target.fromArray(d.tg); if (d.fov) { cam.fov = d.fov; cam.updateProjectionMatrix(); } } list(); stin(); };
+  const h = window.claude?.hot; h?.snapshot?.(() => ({ open, skryto: [...skryto], sel, guide, kw, ac, q: $('q').value, cam: cam.position.toArray(), tg: ctl.target.toArray(), fov: cam.fov })); h?.ready ? h.ready(start) : start(h?.data ?? {});
+  $('load').remove(); window.__ready = 1; window.__t = { THREE, pick, setOpen, car, cam, ctl, go, D, tx, eng, r, scene, hit, skryto, schovej, menu };
 }).catch(e => { console.error(e); $('load').textContent = 'Model se nepodařilo načíst. Zkus stránku obnovit.'; });
 requestAnimationFrame(frame);
 </script></body></html>
