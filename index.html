@@ -1,47 +1,55 @@
 <!DOCTYPE html>
 <html lang="cs"><head><meta charset="utf-8">
 <title>Carfix</title>
-<meta name="claude:search" content="Opravy aut ve 3D v češtině. Na úvodní obrazovce jsou dlaždice s obrázky aut: vybereš značku, pak model a typ, a otevře se interaktivní 3D model auta s výběrem motoru, díly a návody na opravy. Hotová je Škoda Fabia první generace a Škoda Octavia druhé generace před faceliftem i po něm.">
+<meta name="claude:search" content="Opravy aut ve 3D v češtině. Na úvodní obrazovce jsou dlaždice: značku vybereš podle loga, model a typ podle obrázků aut, a otevře se interaktivní 3D model auta s výběrem motoru, díly a návody na opravy. Hotová je Škoda Fabia první generace a Škoda Octavia druhé generace před faceliftem i po něm.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#cfd4d5,#1d2224);--ink:light-dark(#14191b,#eef1f1);--soft:light-dark(#4a5457,#a9b3b5);--panel:light-dark(#f4f6f6,#2a3033);--line:light-dark(#b9c1c3,#434c50);--act:light-dark(#17603a,#58c48a);--stena:light-dark(#e6ebec,#39434a);--zem:light-dark(#c9d1d3,#2b3336)}
+:root{color-scheme:light dark;--bg:light-dark(#cfd4d5,#1d2224);--ink:light-dark(#14191b,#eef1f1);--soft:light-dark(#4a5457,#a9b3b5);--panel:light-dark(#f4f6f6,#2a3033);--line:light-dark(#b9c1c3,#434c50);--act:light-dark(#17603a,#58c48a);--stena:light-dark(#e6ebec,#39434a);--zem:light-dark(#c9d1d3,#2b3336);--logo:light-dark(#0e3a2f,#78faae)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
-main{min-height:100dvh;display:grid;align-content:center;align-content:safe center;justify-items:center;gap:clamp(20px,4vh,36px);padding:clamp(20px,5vh,56px) max(16px,3vw)}
+body{margin:0;min-height:100dvh;display:grid;grid-template:1fr auto/minmax(0,1fr);background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+main{display:grid;align-content:center;align-content:safe center;justify-items:center;gap:clamp(20px,4vh,36px);padding:clamp(20px,5vh,56px) max(16px,3vw)}
 #nad{display:grid;justify-items:center;gap:14px;text-align:center}
 h1{font:600 clamp(34px,5vw,48px)/1.05 "Barlow Semi Condensed",Barlow,sans-serif;margin:0;outline:none;text-wrap:balance}
 #zpet{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px 0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;text-decoration:none}
 #zpet[hidden]{visibility:hidden}#zpet svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#menu{--mezera:clamp(12px,1.6vw,22px);list-style:none;margin:0;padding:0;width:100%;max-width:min(1280px,calc(var(--n)*clamp(320px,(100dvh - 300px)*16/9,680px)));display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--mezera)}
+#menu{--mezera:clamp(12px,1.6vw,22px);list-style:none;margin:0;padding:0;width:100%;max-width:min(1280px,calc(var(--n)*clamp(320px,(100dvh - 340px)*16/9,680px)));display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--mezera)}
 #menu a{display:grid;grid-template-rows:auto 1fr;height:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);color:inherit;text-decoration:none}
-#menu img{display:block;width:100%;height:auto;aspect-ratio:16/9;background:linear-gradient(var(--stena) 58%,var(--zem));transition:filter .15s}
+#menu img,#menu svg{display:block;width:100%;height:auto;aspect-ratio:16/9;background:linear-gradient(var(--stena) 58%,var(--zem));transition:filter .15s}#menu svg{background:var(--stena);fill:var(--logo)}
 #menu p{margin:0;padding:14px 18px 16px;border-top:1px solid var(--line)}
 #menu b{display:block;font:600 28px/1.1 "Barlow Semi Condensed",Barlow,sans-serif}#menu small{display:block;margin-top:3px;font-size:16px;color:var(--soft)}
-@media(hover:hover){#zpet:hover,#menu a:hover{border-color:var(--ink)}#menu a:hover img{filter:brightness(1.06)}}
+@media(hover:hover){#zpet:hover,#menu a:hover{border-color:var(--ink)}#menu a:hover :is(img,svg){filter:brightness(1.06)}}
 :focus-visible{outline:3px solid var(--act);outline-offset:2px}h1:focus-visible{outline:none}
 #auto{display:none;position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;border:0;background:var(--bg)}
-body.auto #auto{display:block}body.auto main{display:none}
+body.auto #auto{display:block}body.auto :is(main,footer){display:none}
+footer{padding:0 16px 20px;text-align:center;font-size:15px;color:var(--soft)}
 @media(max-width:700px){#menu.moc{grid-template-columns:1fr 1fr}#menu.moc p{padding:9px 11px 11px}#menu.moc b{font-size:21px}#menu.moc small{font-size:14px}}
-@media(prefers-reduced-motion:reduce){#menu img{transition:none}}
+@media(prefers-reduced-motion:reduce){#menu img,#menu svg{transition:none}}
 </style></head><body>
 <main><div id="nad"><a id="zpet" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></a><h1 tabindex="-1">Vyber značku</h1></div><ul id="menu"></ul></main>
+<footer>Nezávislý projekt, není spojený se Škoda Auto.</footer>
 <script>
 {
 // Auta v nabídce, dlaždice jsou ve stejném pořadí. Nové auto = jeho stránka ve vlastní složce, obrázky (node zdroj/nahledy.cjs <složka>) a jeden řádek tady.
-// Značky a modely se skládají samy podle stejného názvu. Dlaždice značky a modelu má obrázek prvního auta, které pod ni patří.
+// Značky a modely se skládají samy podle stejného názvu. Dlaždice modelu má obrázek prvního auta, které pod ni patří, dlaždice značky logo z LOGA.
 const AUTA = [
   { znacka: 'Škoda', model: 'Fabia', typ: 'Fabia I hatchback', popis: '1999 až 2004', slozka: 'fabia-3d' },
   { znacka: 'Škoda', model: 'Octavia', typ: 'Octavia II liftback', popis: '2004 až 2008', slozka: 'octavia-2-3d' },
   { znacka: 'Škoda', model: 'Octavia', typ: 'Octavia II liftback po faceliftu', popis: '2008 až 2013', slozka: 'octavia-2-fl-3d' },
 ];
+// Loga značek jako křivka ve čtverci 24 × 24, značka bez loga má na dlaždici obrázek svého prvního auta. Jsou to ochranné známky, proto je dole na stránce věta o nezávislém projektu.
+const LOGA = {
+  'Škoda': 'M12 0C5.3726 0 0 5.3726 0 12s5.3726 12 12 12 12-5.3726 12-12S18.6274 0 12 0Zm0 22.9636C5.945 22.9636 1.0364 18.055 1.0364 12 1.0364 5.945 5.945 1.0364 12 1.0364S22.9636 5.945 22.9636 12 18.055 22.9636 12 22.9636Zm5.189-7.2325-.269.7263h-.984c.263-.7089 3.5783-8.6177-2.9362-13.9819a9.5254 9.5254 0 0 0-4.0531.4483c.2172.175 2.474 2.0276 3.5373 4.315l-.312.084c-.5861-.6387-2.7156-2.9833-4.7448-3.7379a9.6184 9.6184 0 0 0-2.8448 2.3597c.953.4875 3.4432 1.9748 4.3896 3.1302-.0542.0244-.267.139-.267.139-1.736-1.3195-4.8199-2.0043-4.9775-2.0383a9.5126 9.5126 0 0 0-1.2267 3.6098c4.7759.9613 6.0618 3.1715 6.2818 5.6721H7.878l-1.5545-.6776a.8563.8563 0 0 0-.2524-.0531H3.1767a9.587 9.587 0 0 0 1.9267 2.9155h1.2334c.1063 0 .1993-.0133.2923-.0664l1.2489-.6378h9.042l.269.7264a4.8386 4.8386 0 0 0 2.9466-1.4667 4.839 4.839 0 0 0-2.9467-1.4666zm-4.14-.5786a1.1863 1.1863 0 0 1-.5038-1.2162 1.1862 1.1862 0 0 1 .931-.9309 1.1863 1.1863 0 0 1 1.2161.5038c.3098.4636.2563 1.0924-.1473 1.496-.4032.4032-1.0318.4574-1.496.1473z',
+};
 const $ = q => document.querySelector(q), slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const kZnacce = a => slug(a.znacka), kModelu = a => slug(a.znacka + ' ' + a.model), skupiny = (auta, klic) => Object.values(auta.reduce((o, a) => { (o[klic(a)] ||= []).push(a); return o; }, {}));
 const pocet = (n, [jeden, dva, pet]) => `${n} ${n === 1 ? jeden : n < 5 ? dva : pet}`;
 const dlazdice = (kam, a, pohled, nazev, popis) => { // text se vkládá přes textContent
   const li = document.createElement('li'); li.innerHTML = '<a><img alt="" width="1280" height="720"><p><b></b><small></small></p></a>';
-  li.firstChild.href = '#' + kam; li.querySelector('img').src = `${a.slozka}/nahled-${pohled}.webp`; li.querySelector('b').textContent = nazev; li.querySelector('small').textContent = popis; return li;
+  li.firstChild.href = '#' + kam; const logo = pohled === 'zepredu' && LOGA[a.znacka];
+  if (logo) li.querySelector('img').outerHTML = `<svg viewBox="-24.8 -8.7 73.6 41.4" aria-hidden="true"><path d="${logo}"/></svg>`; else li.querySelector('img').src = `${a.slozka}/nahled-${pohled}.webp`;
+  li.querySelector('b').textContent = nazev; li.querySelector('small').textContent = popis; return li;
 };
 let ram = null, zpetNa = '';
 function motiv() { ram?.contentWindow?.postMessage({ carfix: 'motiv', motiv: document.documentElement.dataset.theme || '' }, '*'); }
