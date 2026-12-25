@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs"><head><meta charset="utf-8">
 <title>Carfix</title>
-<meta name="claude:search" content="Opravy aut ve 3D v češtině. Na úvodní obrazovce jsou dlaždice s obrázky aut: vybereš značku, pak model a typ, a otevře se interaktivní 3D model auta s výběrem motoru, díly a návody na opravy. Zatím je hotová Škoda Fabia první generace.">
+<meta name="claude:search" content="Opravy aut ve 3D v češtině. Na úvodní obrazovce jsou dlaždice s obrázky aut: vybereš značku, pak model a typ, a otevře se interaktivní 3D model auta s výběrem motoru, díly a návody na opravy. Hotová je Škoda Fabia první generace a Škoda Octavia druhé generace.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap">
 <style>
@@ -33,6 +33,7 @@ body.auto #auto{display:block}body.auto main{display:none}
 // Značky a modely se skládají samy podle stejného názvu. Dlaždice značky a modelu má obrázek prvního auta, které pod ni patří.
 const AUTA = [
   { znacka: 'Škoda', model: 'Fabia', typ: 'Fabia I hatchback', popis: '1999 až 2004', slozka: 'fabia-3d' },
+  { znacka: 'Škoda', model: 'Octavia', typ: 'Octavia II liftback', popis: '2004 až 2008', slozka: 'octavia-2-3d' },
 ];
 const $ = q => document.querySelector(q), slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const kZnacce = a => slug(a.znacka), kModelu = a => slug(a.znacka + ' ' + a.model), skupiny = (auta, klic) => Object.values(auta.reduce((o, a) => { (o[klic(a)] ||= []).push(a); return o; }, {}));
