@@ -1,10 +1,21 @@
 // Stavebnice: malé funkce, ze kterých se skládají díly. Vše v metrech, x = dozadu, y = nahoru, +z = levá strana auta.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const hrany = (g, u) => toCreasedNormals(g.scale(100, 100, 100), u).scale(.01, .01, .01); // toCreasedNormals slévá body do setiny jednotky, v metrech tedy do 1 cm: malé díly by přišly o hrany
+// hladké normály s ostrými hranami tam, kde se plochy lámou víc než o úhel. Výsledek je stejný jako z toCreasedNormals v three.js, jen bez textových klíčů: na skládání auta jde o vteřiny
+function hrany(g, uhel) {
+  g.scale(100, 100, 100); // body se slévají do setiny jednotky, v metrech by to byl 1 cm a malé díly by přišly o hrany
+  const Z = g.attributes.position.array, I = g.index?.array, n = I ? I.length : Z.length / 3, P = I ? new Float32Array(n * 3) : Z; if (I) for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = Z[I[i] * 3 + k];
+  const F = new Float64Array(n), N = new Float32Array(n * 3), C = new Int32Array(n * 3), mez = Math.cos(uhel); // F = normály trojúhelníků, C = zaokrouhlené souřadnice
+  for (let i = 0; i < n * 3; i++) C[i] = ~~(P[i] * ((1 + 1e-10) * 100));
+  for (let i = 0; i < n; i += 3) { const j = i * 3, ax = P[j + 6] - P[j + 3], ay = P[j + 7] - P[j + 4], az = P[j + 8] - P[j + 5], bx = P[j] - P[j + 3], by = P[j + 1] - P[j + 4], bz = P[j + 2] - P[j + 5], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, d = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); F[i] = x * d; F[i + 1] = y * d; F[i + 2] = z * d; }
+  let m = 16; while (m < n * 2) m *= 2; const T = new Int32Array(m).fill(-1), prvni = new Int32Array(n), dalsi = new Int32Array(n).fill(-1), posledni = new Int32Array(n); // rohy na stejném místě jsou spojené do řady
+  for (let i = 0; i < n; i++) { const x = C[i * 3], y = C[i * 3 + 1], z = C[i * 3 + 2]; let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791), r; h = (h ^ h >>> 15) & m - 1; while ((r = T[h]) >= 0 && (C[r * 3] !== x || C[r * 3 + 1] !== y || C[r * 3 + 2] !== z)) h = h + 1 & m - 1; if (r < 0) T[h] = r = i; else dalsi[posledni[r]] = i; prvni[i] = r; posledni[r] = i; }
+  for (let i = 0; i < n; i++) { const f = i - i % 3, a = F[f], b = F[f + 1], c = F[f + 2]; let x = 0, y = 0, z = 0; for (let q = prvni[i]; q >= 0; q = dalsi[q]) { const e = q - q % 3, u = F[e], v = F[e + 1], w = F[e + 2]; if (a * u + b * v + c * w > mez) { x += u; y += v; z += w; } } const d = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); N[i * 3] = x * d; N[i * 3 + 1] = y * d; N[i * 3 + 2] = z * d; }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return o.scale(.01, .01, .01);
+}
 const clean = g => { // jen poloha a normály, vždy s indexem, aby šly díly slít dohromady
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
   if (!g.index) { const n = g.attributes.position.count, a = new Uint32Array(n); for (let i = 0; i < n; i++) a[i] = i; g.setIndex(new THREE.BufferAttribute(a, 1)); }
@@ -15,7 +26,7 @@ export const box = (a, b, c, r = .004, s = 2) => { const m = Math.min(a, b, c); 
 const turn = (g, ax) => ax === 'x' ? g.rotateZ(-Math.PI / 2) : ax === 'z' ? g.rotateX(Math.PI / 2) : g;
 export const cyl = (r, h, ax = 'y', r2 = r, n = 28) => turn(new THREE.CylinderGeometry(r2, r, h, n), ax); // r na začátku osy, r2 na konci
 export const lat = (prof, ax = 'y', n = 36, a0 = 0, a = Math.PI * 2) => { // rotační díl: [[poloměr, výška], …]
-  const p = []; prof.forEach(([r, h], i) => { p.push(new THREE.Vector2(r, h)); }); // ostré hrany řeší toCreasedNormals
+  const p = []; prof.forEach(([r, h], i) => { p.push(new THREE.Vector2(r, h)); }); // ostré hrany řeší hrany()
   return turn(hrany(new THREE.LatheGeometry(p, n, a0, a), .55), ax);
 };
 export const sph = (r, sx = 1, sy = 1, sz = 1, n = 24) => new THREE.SphereGeometry(r, n, Math.round(n * .7)).scale(sx, sy, sz);
@@ -59,6 +70,7 @@ export function belt(P, z0, z1, th = .004) {
   const rings = L.map(([x, y, a, b]) => [[x, y, z0], [x, y, z1], [x + a * th, y + b * th, z1], [x + a * th, y + b * th, z0]]); rings.push(rings[0]); const g = loft(rings, { cap: false, crease: .5 }); return g;
 }
 // ---- skládání dílů ----
+export const naraz = g => { let k; do k = g.next(); while (!k.done); return k.value; }; // složí najednou to, co se jinak skládá po krocích (function*)
 export function kit(M) {
   const parts = {}, stack = [new THREE.Matrix4()]; let cur = null;
   const K = {

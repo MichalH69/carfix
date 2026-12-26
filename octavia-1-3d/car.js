@@ -18,6 +18,8 @@ const MOTOR = { ...BENZIN, ...T18, ...DIESEL, ...M14 };
 export const UMI = Object.keys(MOTOR).filter(k => PROSTOR[k] && PODVOZEK[k]); // motory, které jdou postavit celé; stránka nabízí jen je
 // pustí prohlížeč ke slovu, aby stránka při skládání nezamrzla a stihla překreslit hlášku; na skryté kartě nečeká na snímek
 const oddech = () => new Promise(r => { const t = setTimeout(r, 50); globalThis.requestAnimationFrame?.(() => { clearTimeout(t); setTimeout(r, 0); }); });
+// složí díl po krocích a prohlížeč pustí ke slovu, jen když už skládání trvá moc dlouho
+async function poKrocich(g) { let k, t = performance.now(); while (!(k = g.next()).done) if (performance.now() - t > 40) { await oddech(); t = performance.now(); } return k.value; }
 
 async function stahni(url, stav) { // model je GLB uložené jako base64 v JSON poli, aby se načetlo i přes veřejný odkaz
   const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status);
@@ -30,9 +32,9 @@ export async function buildCar(url, kw, o = {}, stav) {
   const bin = await stahni(url, stav), M = materials(), car = new THREE.Group(), stale = {}, parts = {}, motory = new Map(); let pivots, prop, nyni = null, zadani = 0;
   const krok = async t => { stav?.({ krok: t }); await oddech(); };
   const pridej = G => { for (const id in G) if (stale[id]) (stale[id].userData.dalsi ||= []).push(G[id]); else stale[id] = G[id]; }; // díl složený ze dvou souborů (rezerva s nářadím) se vybírá a schovává celý
-  await krok('Skládám karoserii…'); { const K = kit(M), root = new THREE.Group(), r = karoserie(K, await nactiPlechy(bin), root); pivots = r.pivots; prop = r.groups.__vzpera; delete r.groups.__vzpera; Object.assign(stale, K.finish(root, r.groups)); stale['vzpera-kapoty'].userData.dalsi = [prop.slozena, prop.stoji]; car.add(root); }
-  await krok('Skládám interiér…'); { const K = kit(M); interier(K, true); pridej(K.finish(car)); } const plato = zavesPlata(stale.plato, M.knof);
-  await krok('Skládám podvozek…'); { const K = kit(M); podvozek(K); pridej(K.finish(car)); }
+  await krok('Skládám karoserii…'); { const K = kit(M), root = new THREE.Group(), r = await poKrocich(karoserie(K, await nactiPlechy(bin), root)); pivots = r.pivots; prop = r.groups.__vzpera; delete r.groups.__vzpera; Object.assign(stale, K.finish(root, r.groups)); stale['vzpera-kapoty'].userData.dalsi = [prop.slozena, prop.stoji]; car.add(root); }
+  await krok('Skládám interiér…'); { const K = kit(M); await poKrocich(interier(K, true)); pridej(K.finish(car)); } const plato = zavesPlata(stale.plato, M.knof);
+  await krok('Skládám podvozek…'); { const K = kit(M); await poKrocich(podvozek(K)); pridej(K.finish(car)); }
   { const K = kit(M), vzor = new THREE.Group(), site = []; kolo(K); K.finish(vzor); vzor.traverse(m => { if (m.isMesh) site.push(m); }); // kola 15" mají všechny motory stejná
     for (const [jm, S] of [['predni', KP], ['zadni', KZ]]) for (const s of [1, -1]) { const id = `kolo-${jm}-${s > 0 ? 'L' : 'R'}`, g = new THREE.Group(); g.position.set(S[0], S[1], s * S[2]); if (s < 0) g.rotation.y = Math.PI; g.name = g.userData.id = id; for (const m of site) { const c = new THREE.Mesh(m.geometry, m.material); c.castShadow = c.receiveShadow = true; g.add(c); } car.add(g); stale[id] = g; } }
   // motor s příslušenstvím a částí podvozku, která na něm závisí; poslední tři sestavené zůstávají v paměti

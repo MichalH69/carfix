@@ -40,7 +40,7 @@ function podlaha(K) {
     return P; };
   const X = [1.19, 1.23, 1.27, 1.305, 1.324, 1.3285, 1.332, 1.37, 1.45, 1.55, 1.65, 1.75, 1.90, 2.05, 2.25, 2.45, 2.58, 2.60];
   K.both(() => K.a(loft([...X.map(x => rez(x)), ...sedadlo.map(q => rez(...q))], { open: 1, crease: .5 }), m));
-  K.both(() => K.a(ext('zy', [[.7510, .2070], [.7502, .1920], [.7462, .1905], [.7420, .2040], [.670, .2085], [.6620, .2200], [.6560, .3300], [.6200, .4600], [.7510, .4600]], 3.0190, 3.0215, { r: .006, b: 0 }), m)); // čelo prahu před zadním kolem
+  K.both(() => K.a(ext('zy', [[.7510, .2070], [.7502, .1920], [.7462, .1905], [.7420, .2040], [.670, .2085], [.6620, .2200], [.6560, .3300], [.6200, .4600], [.7100, .4600], [.7100, .3520], [.7500, .3050]], 3.0190, 3.0215, { r: .006, b: 0 }), m)); // čelo prahu před zadním kolem
   // příčné prolisy podlahy a kruhová víčka
   K.both(() => K.a(box(.020, .007, .440, .003), m, 2.6200, F - .0015, .380));
   K.both(() => { for (const [x, z, r] of [[1.671, .562, .040], [1.693, .225, .037], [1.786, .214, .042], [2.542, .532, .019], [2.542, .372, .019], [2.524, .174, .013]]) { K.a(lat([[0, -.0030], [r * .80, -.0030], [r * .86, -.0008], [r, -.0008], [r, .001]], 'y', 28), 'black2', x, F - (z > .55 ? .0036 : 0), z); }
@@ -113,7 +113,7 @@ function podbehy(K) { // plastové vložky blatníků (okraje a vnitřní stěny
       K.a(loft(stena.map(a => { let [x, y] = bod(a < -13 ? -17.5 : a); const vn = a >= aZ - .01 && a <= aP + .01, n = a < -11 ? [-1, 0] : a > 191 ? [1, 0] : [-cos(a), -sin(a)], r = rf(a), q = vn ? -.003 : r, P = [x + n[0] * q, y + n[1] * q], Q = dolni(a), dy = P[1] - Q[1], t = [.617, .606, .570, .552, .540, .526].map(v => dy > .02 ? Math.min(1, Math.max(0, (P[1] - v) / dy)) : 0), L = [0, ...t, t[5] + (1 - t[5]) * .5, 1].map(k => { const X = P[0] + (Q[0] - P[0]) * k, Y = P[1] + dy * -k; return [X, Y, zw(X, Y)]; });
         return [vn ? L[0] : [x, y, zw(x, y) + r], vn ? L[0] : [x + n[0] * r * .29, y + n[1] * r * .29, zw(x, y) + r * .29], ...L]; }), { open: 1, crease: .6 }), p);
       const F = [-r0, -r0 * .5, ...KR, 180 + r1 * .5, ...[0, .2, .4, .6, .8].map(t => 180 + r1 + (180 - r0 - r1) * t)];
-      K.a(loft([F.map(f => naPlasti(f)[0]), ...[[-.084, .1165], [-.078, .111], [-.074, .092], [-.066, .0885], [-.030, .0870], [-.004, .0850]].map(([h, r]) => F.map(f => kruh(f, h, r)[0]))], { cap: false, crease: .7 }), p); // nahoře výřez pro pružinu s tlumičem, nad ním tmavý nástřik uvnitř věže
+      K.a(loft([F.map(f => naPlasti(f)[0]), ...[[-.087, .1165], [-.081, .111], [-.077, .092], [-.069, .0885], [-.030, .0870], [-.004, .0850]].map(([h, r]) => F.map(f => kruh(f, h, r)[0]))], { cap: false, crease: .7 }), p); // nahoře výřez pro pružinu s tlumičem, nad ním tmavý nástřik uvnitř věže
       // přední díl vložky pod světlometem: od spodního okraje nárazníku ke kolu, uzavírá prostor pod nádržkou ostřikovačů a baterií
       const NX0 = [.165, .200, .240, .280, .320, .360, .400, .440, .480, .520, .5535], NZ = [.572, .637, .666, .683, .695, .7075, .721, .737, .752, .754, .7405];
       K.a(loft(NX0.map((x, i) => { const z = NZ[i], v = lerp([.165, .30, .5535], [.2075, .2085, .2112], x), r = i % 2 ? .0035 : 0; return [[x, v + .010, .4655], [x, v + .001, .4700], [x, v + r, .5000], [x, v + r, z - .030], [x, v + .002, z - .008], [x, v + .016, z]]; }), { open: 1, crease: .7 }), p);
@@ -384,5 +384,5 @@ function krytKola(K) { const N = 10, r0 = .1230, r1 = .1885, rc = .1480, w0 = .0
   K.a(lat([[.0168, .0822], [.0168, .0836], [.0178, .0842], [.0196, .0842], [.0208, .0834]], 'z', 40), 'chrome'); K.a(cyl(.0170, .0016, 'z', .0170, 34), 'znakK', 0, 0, .0830); }
 export function kolo(K, o = {}) { K.p('kolo'); pneu(K); rafek(K); if (o.kryt !== 0) { K.p('kryt-kola'); krytKola(K); } }
 
-export function podvozek(K) { podlaha(K); podbehy(K); ramena(K); rizeni(K); tlumice(K); zadniNaprava(K); rezerva(K); } // společné pro všechny motory; poloosy závisí na převodovce
+export function* podvozek(K) { for (const cast of [podlaha, podbehy, ramena, rizeni, tlumice, zadniNaprava, rezerva]) { cast(K); yield; } } // společné pro všechny motory, po krocích jako karoserie(); poloosy závisí na převodovce
 export { podlaha, podbehy, napravnice, kyvnaVzpera, ramena, rizeni, tlumice, naboje, poloosy, predniBrzdy, zadniBrzdy, zadniNaprava, rezerva };

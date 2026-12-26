@@ -1,6 +1,6 @@
 // Interiér Octavie I po faceliftu (Ambiente): palubní deska, přístroje, volant, střední panel, konzole, pedály, topení, pojistky a relé. Sedadla, pásy, koberec a obložení jsou v interier-kabina.js.
 // Polohy jsou odvozené z čelního skla, sloupků a příčné stěny modelu karoserie a z miry.js, tvary z fotek a z dílenské příručky (montážní práce skupiny 68 až 70, elektrika 90 až 97, podvozek 46).
-import { THREE, box, cyl, lat, sph, tor, tube, ext, loft, ring, ohni } from './stavba.js';
+import { THREE, box, cyl, lat, sph, tor, tube, ext, loft, ring, ohni, naraz } from './stavba.js';
 import { tunel } from './miry.js';
 import { H, lerp, sst, SPL, barvy, kabina } from './interier-kabina.js';
 
@@ -290,9 +290,10 @@ function jednotky(K) {
   K.p('komfortni-jednotka'); K.in(1.452, .7000, .3100, 0, 0, .12, () => { K.a(box(.112, .034, .120, .004), 'black', 0, 0, 0); K.a(box(.118, .004, .126, .001), 'plastic', 0, .019, 0); for (const e of [1, -1]) K.a(box(.018, .024, .046, .002), 'knofS', .060, -.002, e * .030); }); // řídicí jednotka centrálního zamykání vpravo vedle reléového boxu
 }
 export const PRISTROJE = Object.fromEntries(['14-55', '16-75', '20-85', '18-110', 'd19-50', 'd19-66', 'd19-81', 'd19-74'].map(id => [id, K => { barvy(K.M); K.in(...DESKA, 0, 0, 0, 0, () => pristroje(K, id[0] === 'd')); }])); // přístroje se staví s motorem, protože otáčkoměr je jiný pro naftu
-export function interier(K, bezPristroju) {
+export function* interier(K, bezPristroju) { // po krocích, viz karoserie()
   barvy(K.M); const [dx, dy] = DESKA;
-  K.in(dx, dy, 0, 0, 0, 0, () => { deska(K); vydechy(K); ovladace(K); if (!bezPristroju) pristroje(K); stredni(K); pojistky(K); jednotky(K); });
-  topeni(K); volant(K); pedaly(K); panel(K); kabina(K);
+  for (const cast of [deska, vydechy, ovladace, !bezPristroju && pristroje, stredni, pojistky, jednotky]) if (cast) { K.in(dx, dy, 0, 0, 0, 0, () => cast(K)); yield; }
+  for (const cast of [topeni, volant, pedaly, panel]) { cast(K); yield; }
+  yield* kabina(K);
 }
-export const LAB = K => interier(K);
+export const LAB = K => naraz(interier(K));

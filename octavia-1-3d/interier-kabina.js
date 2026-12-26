@@ -210,7 +210,7 @@ function naradi(K) {
   // klíč na kola, tažné oko, šroubovák
   K.a(tube([[4.062, .428, -.315], [4.062, .428, -.10], [4.062, .428, .020], [4.060, .428, .040], [4.050, .428, .050]], .0085, { m: 10 }), 'steel'); K.a(cyl(.0135, .030, 'z', .0135, 6), 'steel', 4.062, .428, -.310); K.a(tor(.0165, .0055, 'y', 24), 'steel', 4.060, .430, .180); K.a(cyl(.0080, .056, 'z', .0080, 14), 'zinc', 4.060, .430, .134); K.a(cyl(.0115, .062, 'z', .0095, 14), 'red', 4.144, .432, .166); K.a(cyl(.0034, .046, 'z', .0034, 10), 'steel', 4.144, .432, .113);
 }
-export function kabina(K) { barvy(K.M); predniSedadla(K); zadniSedadla(K); pasy(K); koberec(K); oblozeni(K); drobnosti(K); kufr(K); naradi(K); }
+export function* kabina(K) { barvy(K.M); for (const cast of [predniSedadla, zadniSedadla, pasy, koberec, oblozeni, drobnosti, kufr, naradi]) { cast(K); yield; } }
 // plato se otáčí v čepech u opěradel a vzadu visí na dvou šňůrkách od víka kufru; vrácená funkce ho nastaví podle natočení víka (poloha úchytu na víku a délka šňůrek jsou odhad)
 export function zavesPlata(plato, latka) {
   const O = [3.330, .922], U = [4.020, .9465, .480], V = [3.955, 1.095, .520], L = .345, g = new THREE.Group(), sn = [1, -1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0018, 1, 6), latka); g.add(m); return m; }), dir = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); let posl; g.userData.id = 'plato'; plato.parent.add(g); plato.userData.dalsi = [g];
