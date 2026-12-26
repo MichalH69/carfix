@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs"><head><meta charset="utf-8">
 <title>Carfix</title>
-<meta name="claude:search" content="Opravy aut ve 3D v češtině. Na úvodní obrazovce jsou dlaždice: značku vybereš podle loga, model a typ podle obrázků aut, a otevře se interaktivní 3D model auta s výběrem motoru, díly a návody na opravy. Hotová je Škoda Fabia první generace a Škoda Octavia druhé generace před faceliftem i po něm.">
+<meta name="claude:search" content="Opravy aut ve 3D v češtině. Na úvodní obrazovce jsou dlaždice: značku vybereš podle loga, model a typ podle obrázků aut, a otevře se interaktivní 3D model auta s výběrem motoru, díly a návody na opravy. Hotová je Škoda Fabia první generace, Škoda Octavia první generace po faceliftu a Škoda Octavia druhé generace před faceliftem i po něm.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap">
 <style>
@@ -35,6 +35,7 @@ footer{padding:0 16px 20px;text-align:center;font-size:15px;color:var(--soft)}
 // Značky a modely se skládají samy podle stejného názvu. Dlaždice modelu má obrázek prvního auta, které pod ni patří, dlaždice značky logo z LOGA.
 const AUTA = [
   { znacka: 'Škoda', model: 'Fabia', typ: 'Fabia I hatchback', popis: '1999 až 2004', slozka: 'fabia-3d' },
+  { znacka: 'Škoda', model: 'Octavia', typ: 'Octavia I liftback', popis: '2000 až 2010', slozka: 'octavia-1-3d' },
   { znacka: 'Škoda', model: 'Octavia', typ: 'Octavia II liftback', popis: '2004 až 2008', slozka: 'octavia-2-3d' },
   { znacka: 'Škoda', model: 'Octavia', typ: 'Octavia II liftback po faceliftu', popis: '2008 až 2013', slozka: 'octavia-2-fl-3d' },
 ];
