@@ -6,7 +6,7 @@ import { materials } from './latky.js';
 import { KP, KZ } from './rozmery.js';
 import { MOTORY_PODLE_ID } from './motory-udaje.js';
 export { studio } from './latky.js';
-// Oddíly auta v pořadí, v jakém se skládají: [soubor, funkce (K, m, o), hláška]. Motor má soubor podle údajů o motoru a funkci MOTOR[id], hadice dostanou navíc místa napojení (PORTY) ze všech oddílů.
+// Oddíly auta v pořadí, v jakém se skládají: [soubor, funkce (K, m, o), hláška]. Má-li soubor i funkci s příponou Kroky (function*), skládá se po krocích. Motor má soubor podle údajů o motoru a funkci MOTOR[id], hadice dostanou navíc místa napojení (PORTY) ze všech oddílů.
 const ODDILY = {
   podvozek: ['podvozek.js', 'podvozek', 'Skládám podvozek…'], kola: ['podvozek.js', 'kolo', 'Skládám kola…'], podlaha: ['podlaha.js', 'podlaha', 'Skládám podlahu…'],
   interier: ['interier.js', 'interier', 'Skládám palubní desku…'], sedadla: ['sedadla.js', 'sedadla', 'Skládám sedadla…'],
@@ -30,6 +30,18 @@ function sleduj(m, o) {
 }
 const sedi = (v, m, o) => [...v.cteno].every(([k, x]) => (k[0] === 'm' ? m : o)[k.slice(2)] === x);
 
+// Plato je vpředu na čepech a vzadu visí na dvou šňůrkách na víku kufru, které ho zvedá: osa čepů, úchyt na platu, úchyt na zavřeném víku, délka šňůrky.
+const PLATO = { O: [3.572, .945], U: [4.075, .963, .470], V: [4.030, 1.105, .505], L: .30 };
+function zavesPlata(plato, latka) {
+  const { O, U, V, L } = PLATO, g = new THREE.Group(), smer = new THREE.Vector3(), svisle = new THREE.Vector3(0, 1, 0), snurky = [1, -1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0018, 1, 6), latka); g.add(m); return m; }); let posl; g.userData.id = 'plato'; plato.parent.add(g); plato.userData.kusy = [g];
+  const oto = ([ox, oy], [x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a); return [ox + (x - ox) * c - (y - oy) * s, oy + (x - ox) * s + (y - oy) * c, z]; }, dal = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  return viko => {
+    const u = viko.rotation.z; if (u === posl) return; posl = u; const o = viko.getWorldPosition(new THREE.Vector3()), W = oto([o.x, o.y], V, u); let a = 0;
+    if (dal(oto(O, U, 0), W) > L) for (let b = 1.25, i = 0; i < 24; i++) { const m = (a + b) / 2; if (dal(oto(O, U, m), W) > L) a = m; else b = m; }
+    const C = oto(O, U, a), p = oto(O, [0, 0, 0], a); plato.rotation.z = a; plato.position.set(p[0], p[1], 0);
+    snurky.forEach((m, i) => { const s = i ? -1 : 1; smer.set(W[0] - C[0], W[1] - C[1], s * (W[2] - C[2])); m.scale.y = smer.length(); m.position.set((W[0] + C[0]) / 2, (W[1] + C[1]) / 2, s * (W[2] + C[2]) / 2); m.quaternion.setFromUnitVectors(svisle, smer.normalize()); });
+  };
+}
 async function stahni(url, stav) { // model je GLB uložené jako base64 v JSON poli, aby se načetlo i přes veřejný odkaz
   const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status);
   const rd = res.body.getReader(), kusy = []; let n = 0;
@@ -38,12 +50,12 @@ async function stahni(url, stav) { // model je GLB uložené jako base64 v JSON 
   return b.buffer;
 }
 export async function buildCar(url, kw, o = {}, stav) {
-  const M = materials(), car = new THREE.Group(), parts = {}, telo = { root: new THREE.Group(), groups: {} }, nyni = {}, sklad = Object.fromEntries(Object.keys(ODDILY).map(jm => [jm, []])); let pivots = {}, prop = null, zadani = 0;
+  const M = materials(), car = new THREE.Group(), parts = {}, telo = { root: new THREE.Group(), groups: {} }, pivots = {}, nyni = {}, sklad = Object.fromEntries(Object.keys(ODDILY).map(jm => [jm, []])); let prop = null, zadani = 0, plato = null;
   const krok = async t => { stav?.({ krok: t }); await oddech(); };
   const dokresli = (K, root, groups) => { for (const id in K.parts) for (const mt in K.parts[id]) if (!M[mt]) { console.warn(`Neznámý materiál ${mt} v dílu ${id}`); M[mt] = M.grey; } return K.finish(root, groups); };
   // jeden oddíl auta; když se v něm něco pokazí, ohlásí to a nechá, co se stihlo nakreslit
   function* postav(jm, m, o) {
-    const e = moduly.get(soubor(jm, m))[ODDILY[jm][1]], f = jm === 'motor' ? e?.[m.id] : e, K = kit(M), s = sleduj(m, o), root = new THREE.Group(), groups = {};
+    const x = moduly.get(soubor(jm, m)), n = ODDILY[jm][1], e = x[n + 'Kroky'] || x[n], f = jm === 'motor' ? e?.[m.id] : e, K = kit(M), s = sleduj(m, o), root = new THREE.Group(), groups = {};
     if (jm === 'motor') s.cteno.set('m.id', m.id);
     try { const g = f?.(K, s.m, s.o, jm === 'hadice' ? Object.fromEntries(Object.keys(ODDILY).map(q => [q, moduly.get(soubor(q, m)).PORTY])) : undefined); if (typeof g?.next === 'function') yield* g; } catch (q) { console.warn(`Oddíl ${jm} se u motoru ${m.id} nepostavil celý:`, q.stack || q); }
     yield;
@@ -64,6 +76,7 @@ export async function buildCar(url, kw, o = {}, stav) {
   function motor(kw, volba = {}) { // ukáže auto s daným motorem; co není připravené, sestaví najednou
     const [m, o] = zadej(kw, volba);
     for (const jm in ODDILY) { const v = najdi(jm, m, o) || uloz(jm, naraz(postav(jm, m, o))); if (nyni[jm] === v) continue; if (nyni[jm]) car.remove(nyni[jm].root); car.add(v.root); nyni[jm] = v; }
+    const sed = nyni.sedadla; if (pivots.hatch && sed.groups.plato) (sed.zaves ||= zavesPlata(sed.groups.plato, M.black))(pivots.hatch.g); plato = sed.zaves || null;
     for (const id in parts) delete parts[id]; // díl složený z víc souborů se vybírá a schovává celý: první kus drží seznam ostatních
     for (const { groups } of [telo, ...Object.values(nyni)]) for (const id in groups) { const g = groups[id], k = g.userData.kusy || []; if (parts[id]) parts[id].userData.dalsi.push(g, ...k); else { parts[id] = g; g.userData.dalsi = [...k]; } }
     return api;
@@ -74,7 +87,7 @@ export async function buildCar(url, kw, o = {}, stav) {
     vCili(fn) { const z = Object.values(pivots).map(p => [p.g, p.axis, p.g.rotation[p.axis], p.angle * p.to]); for (const [g, o, , a] of z) { g.rotation[o] = a; g.updateWorldMatrix(true, true); } try { return fn(); } finally { for (const [g, o, a] of z) { g.rotation[o] = a; g.updateWorldMatrix(true, true); } } }, // zavolá fn, jako by dveře, kapota a kufr už dojely tam, kam teprve jedou
     step(dt) {
       let busy = false; for (const k in pivots) { const p = pivots[k], d = p.to - p.t; if (Math.abs(d) > 1e-3) { p.t += Math.sign(d) * Math.min(Math.abs(d), dt * 1.6); busy = true; } else p.t = p.to; const e = p.t * p.t * (3 - 2 * p.t); p.g.rotation[p.axis] = p.angle * e; if (p.spara) p.spara.visible = p.t < .002 && parts[{ bonnet: 'kapota', hatch: 'kufr' }[k] || k]?.visible !== false; }
-      if (prop && parts['vzpera-kapoty']) { const stoji = pivots.bonnet.t > .985, je = parts['vzpera-kapoty'].visible; prop.stoji.visible = je && stoji; prop.slozena.visible = je && !stoji; } return busy;
+      plato?.(pivots.hatch.g); if (prop && parts['vzpera-kapoty']) { const stoji = pivots.bonnet.t > .985, je = parts['vzpera-kapoty'].visible; prop.stoji.visible = je && stoji; prop.slozena.visible = je && !stoji; } return busy;
     }
   };
   await krok('Skládám karoserii…');
